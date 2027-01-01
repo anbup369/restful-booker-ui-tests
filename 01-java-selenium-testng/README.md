@@ -8,7 +8,7 @@ UI test automation suite for [Restful-Booker-Platform](https://automationintesti
   - [Automated Tests Mapping](docs/AUTOMATED_TESTS.md) — 1:1 mapping of Test Case IDs to `@Test` methods and suite XMLs
   - [Pending Improvements](docs/PENDING_IMPROVEMENTS.md) — completed hardening items and optional next additions
 - **Shared Project Docs:** [Manual Test Cases](../docs/Manual_Test_Cases.md) · [Test Strategy](../docs/TEST_STRATEGY.md)
-- **CI Workflow:** [ui-tests-java-selenium.yml](../.github/workflows/ui-tests-java-selenium.yml) (manual `workflow_dispatch` matrix for `chrome`, `edge`, `firefox`)
+- **CI Workflow:** [ui-tests-java-selenium.yml](../.github/workflows/ui-tests-java-selenium.yml) (manual `workflow_dispatch` with selectable `env`, `browser` (`chrome`/`edge`/`firefox`), `run_slow` toggle, and automatic Docker startup for `dev`)
 
 ## Environments
 Configured in `src/test/resources/config.properties`:

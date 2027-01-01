@@ -33,6 +33,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          path: restful-booker-ui-tests
+
+      - name: Checkout Restful-Booker-Platform (dev)
+        if: inputs.env == 'dev'
+        uses: actions/checkout@v4
+        with:
+          repository: mwinteringham/restful-booker-platform
+          path: restful-booker-platform
+
+      - name: Start Restful-Booker-Platform via Docker (dev)
+        if: inputs.env == 'dev'
+        working-directory: restful-booker-platform
+        run: |
+          docker compose up -d
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost >/dev/null 2>&1; then
+              echo "Restful-Booker-Platform is ready on http://localhost"
+              exit 0
+            fi
+            echo "Waiting for http://localhost ($i/60)..."
+            sleep 5
+          done
+          docker compose logs --tail=50
+          exit 1
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -40,9 +65,10 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           cache: 'maven'
+          cache-dependency-path: restful-booker-ui-tests/01-java-selenium-testng/pom.xml
 
       - name: Run fast UI suite (${{ inputs.browser || 'chrome' }})
-        working-directory: 01-java-selenium-testng
+        working-directory: restful-booker-ui-tests/01-java-selenium-testng
         run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ inputs.browser || 'chrome' }} -DsuiteXmlFile=src/test/resources/testng-parallel.xml
 
       - name: Upload Allure results & logs (${{ inputs.browser || 'chrome' }})
@@ -51,9 +77,9 @@ jobs:
         with:
           name: ui-test-results-${{ inputs.browser || 'chrome' }}
           path: |
-            01-java-selenium-testng/target/allure-results
-            01-java-selenium-testng/target/logs
-            01-java-selenium-testng/target/screenshots
+            restful-booker-ui-tests/01-java-selenium-testng/target/allure-results
+            restful-booker-ui-tests/01-java-selenium-testng/target/logs
+            restful-booker-ui-tests/01-java-selenium-testng/target/screenshots
           if-no-files-found: ignore
 
   slow-cache-check:
@@ -64,6 +90,31 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          path: restful-booker-ui-tests
+
+      - name: Checkout Restful-Booker-Platform (dev)
+        if: inputs.env == 'dev'
+        uses: actions/checkout@v4
+        with:
+          repository: mwinteringham/restful-booker-platform
+          path: restful-booker-platform
+
+      - name: Start Restful-Booker-Platform via Docker (dev)
+        if: inputs.env == 'dev'
+        working-directory: restful-booker-platform
+        run: |
+          docker compose up -d
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost >/dev/null 2>&1; then
+              echo "Restful-Booker-Platform is ready on http://localhost"
+              exit 0
+            fi
+            echo "Waiting for http://localhost ($i/60)..."
+            sleep 5
+          done
+          docker compose logs --tail=50
+          exit 1
 
       - name: Set up JDK 21
         uses: actions/setup-java@v4
@@ -71,9 +122,10 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
           cache: 'maven'
+          cache-dependency-path: restful-booker-ui-tests/01-java-selenium-testng/pom.xml
 
       - name: Run slow branding cache suite (${{ inputs.browser || 'chrome' }})
-        working-directory: 01-java-selenium-testng
+        working-directory: restful-booker-ui-tests/01-java-selenium-testng
         run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ inputs.browser || 'chrome' }} -DsuiteXmlFile=src/test/resources/testng-slow.xml
 
       - name: Upload slow suite Allure results
@@ -82,6 +134,6 @@ jobs:
         with:
           name: ui-test-results-slow
           path: |
-            01-java-selenium-testng/target/allure-results
-            01-java-selenium-testng/target/logs
+            restful-booker-ui-tests/01-java-selenium-testng/target/allure-results
+            restful-booker-ui-tests/01-java-selenium-testng/target/logs
           if-no-files-found: ignore
