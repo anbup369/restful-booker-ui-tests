@@ -11,14 +11,24 @@ on:
         options:
           - qa
           - dev
+      browser:
+        description: 'Target browser (chrome, edge, or firefox)'
+        required: true
+        default: 'chrome'
+        type: choice
+        options:
+          - chrome
+          - edge
+          - firefox
+      run_slow:
+        description: 'Run slow branding cache suite (testng-slow.xml)'
+        required: false
+        default: true
+        type: boolean
 
 jobs:
-  ui-matrix:
+  ui-tests:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chrome, edge, firefox]
 
     steps:
       - name: Checkout repository
@@ -31,15 +41,15 @@ jobs:
           java-version: '21'
           cache: 'maven'
 
-      - name: Run fast UI suite (${{ matrix.browser }})
+      - name: Run fast UI suite (${{ inputs.browser || 'chrome' }})
         working-directory: 01-java-selenium-testng
-        run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ matrix.browser }} -DsuiteXmlFile=src/test/resources/testng-parallel.xml
+        run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ inputs.browser || 'chrome' }} -DsuiteXmlFile=src/test/resources/testng-parallel.xml
 
-      - name: Upload Allure results & logs (${{ matrix.browser }})
+      - name: Upload Allure results & logs (${{ inputs.browser || 'chrome' }})
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ui-test-results-${{ matrix.browser }}
+          name: ui-test-results-${{ inputs.browser || 'chrome' }}
           path: |
             01-java-selenium-testng/target/allure-results
             01-java-selenium-testng/target/logs
@@ -47,8 +57,8 @@ jobs:
           if-no-files-found: ignore
 
   slow-cache-check:
-    needs: ui-matrix
-    if: always()
+    needs: ui-tests
+    if: always() && inputs.run_slow
     runs-on: ubuntu-latest
 
     steps:
@@ -62,9 +72,9 @@ jobs:
           java-version: '21'
           cache: 'maven'
 
-      - name: Run slow branding cache suite (chrome)
+      - name: Run slow branding cache suite (${{ inputs.browser || 'chrome' }})
         working-directory: 01-java-selenium-testng
-        run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=chrome -DsuiteXmlFile=src/test/resources/testng-slow.xml
+        run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ inputs.browser || 'chrome' }} -DsuiteXmlFile=src/test/resources/testng-slow.xml
 
       - name: Upload slow suite Allure results
         if: always()
