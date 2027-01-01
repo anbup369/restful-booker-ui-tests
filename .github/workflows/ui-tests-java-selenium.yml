@@ -1,0 +1,77 @@
+name: UI Automation Matrix
+
+on:
+  workflow_dispatch:
+    inputs:
+      env:
+        description: 'Target environment (qa or dev)'
+        required: true
+        default: 'qa'
+        type: choice
+        options:
+          - qa
+          - dev
+
+jobs:
+  ui-matrix:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, edge, firefox]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Run fast UI suite (${{ matrix.browser }})
+        working-directory: 01-java-selenium-testng
+        run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ matrix.browser }} -DsuiteXmlFile=src/test/resources/testng-parallel.xml
+
+      - name: Upload Allure results & logs (${{ matrix.browser }})
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results-${{ matrix.browser }}
+          path: |
+            01-java-selenium-testng/target/allure-results
+            01-java-selenium-testng/target/logs
+            01-java-selenium-testng/target/screenshots
+          if-no-files-found: ignore
+
+  slow-cache-check:
+    needs: ui-matrix
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Run slow branding cache suite (chrome)
+        working-directory: 01-java-selenium-testng
+        run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=chrome -DsuiteXmlFile=src/test/resources/testng-slow.xml
+
+      - name: Upload slow suite Allure results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-test-results-slow
+          path: |
+            01-java-selenium-testng/target/allure-results
+            01-java-selenium-testng/target/logs
+          if-no-files-found: ignore

@@ -1,0 +1,21 @@
+# Maven build & test outputs (includes target/surefire-reports, target/screenshots, target/logs)
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
+# TestNG, Allure & screenshots (if generated outside target/)
+test-output/
+allure-results/
+allure-report/
+screenshots/
+
+# Java compiler output
+out/
+bin/

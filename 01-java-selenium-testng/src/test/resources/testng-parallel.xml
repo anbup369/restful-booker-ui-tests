@@ -1,0 +1,79 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Restful Booker Selenium Parallel TestNG Suite" parallel="none">
+    <listeners>
+        <listener class-name="com.automationintesting.restfulbooker.listeners.TestListener"/>
+    </listeners>
+
+    <!-- Block 1: Isolated tests run concurrently by class -->
+    <test name="Parallel Isolated Tests" parallel="classes" thread-count="3">
+        <groups>
+            <run>
+                <exclude name="slow"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.automationintesting.restfulbooker.tests.HomeAndContactTest">
+                <methods>
+                    <exclude name="roomCardImagesFeaturesAndPricingRender"/>
+                    <exclude name="heroBannerLogoAndBookNowCtaWork"/>
+                    <exclude name="contactSubmissionIncrementsAdminUnreadBadge"/>
+                </methods>
+            </class>
+            <class name="com.automationintesting.restfulbooker.tests.BookingTest"/>
+            <class name="com.automationintesting.restfulbooker.tests.AdminAuthAndBrandingTest">
+                <methods>
+                    <exclude name="adminCanViewAndUpdateBranding"/>
+                    <exclude name="brandingUpdatePersistsOnHomeAndRestoresOriginal"/>
+                    <exclude name="adminCanLogout"/>
+                    <exclude name="browserBackAfterLogoutDoesNotExposeAdminSession"/>
+                </methods>
+            </class>
+            <class name="com.automationintesting.restfulbooker.tests.AdminRoomTest">
+                <methods>
+                    <exclude name="adminCanCreateEditAndDeleteRoom"/>
+                </methods>
+            </class>
+            <class name="com.automationintesting.restfulbooker.tests.AdminMessageTest">
+                <methods>
+                    <exclude name="readingUnreadMessageDecrementsBadgeAndMarksRead"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+
+    <!-- Block 2: Global-state tests run sequentially after parallel tests finish -->
+    <test name="Sequential Global-State Tests" parallel="none">
+        <groups>
+            <run>
+                <exclude name="slow"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.automationintesting.restfulbooker.tests.HomeAndContactTest">
+                <methods>
+                    <include name="roomCardImagesFeaturesAndPricingRender"/>
+                    <include name="heroBannerLogoAndBookNowCtaWork"/>
+                    <include name="contactSubmissionIncrementsAdminUnreadBadge"/>
+                </methods>
+            </class>
+            <class name="com.automationintesting.restfulbooker.tests.AdminAuthAndBrandingTest">
+                <methods>
+                    <include name="adminCanViewAndUpdateBranding"/>
+                    <include name="brandingUpdatePersistsOnHomeAndRestoresOriginal"/>
+                    <include name="adminCanLogout"/>
+                    <include name="browserBackAfterLogoutDoesNotExposeAdminSession"/>
+                </methods>
+            </class>
+            <class name="com.automationintesting.restfulbooker.tests.AdminMessageTest">
+                <methods>
+                    <include name="readingUnreadMessageDecrementsBadgeAndMarksRead"/>
+                </methods>
+            </class>
+            <class name="com.automationintesting.restfulbooker.tests.AdminRoomTest">
+                <methods>
+                    <include name="adminCanCreateEditAndDeleteRoom"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+</suite>
