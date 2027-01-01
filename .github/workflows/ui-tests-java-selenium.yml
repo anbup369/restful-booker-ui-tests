@@ -43,11 +43,20 @@ jobs:
           repository: mwinteringham/restful-booker-platform
           path: restful-booker-platform
 
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+          cache-dependency-path: restful-booker-ui-tests/01-java-selenium-testng/pom.xml
+
       - name: Start Restful-Booker-Platform via Docker (dev)
         if: inputs.env == 'dev'
         working-directory: restful-booker-platform
         run: |
-          docker compose up -d
+          mvn package -B -DskipTests
+          docker compose up -d --build
           for i in $(seq 1 60); do
             if curl -fsS http://localhost >/dev/null 2>&1; then
               echo "Restful-Booker-Platform is ready on http://localhost"
@@ -58,14 +67,6 @@ jobs:
           done
           docker compose logs --tail=50
           exit 1
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'maven'
-          cache-dependency-path: restful-booker-ui-tests/01-java-selenium-testng/pom.xml
 
       - name: Run fast UI suite (${{ inputs.browser || 'chrome' }})
         working-directory: restful-booker-ui-tests/01-java-selenium-testng
@@ -100,11 +101,20 @@ jobs:
           repository: mwinteringham/restful-booker-platform
           path: restful-booker-platform
 
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+          cache-dependency-path: restful-booker-ui-tests/01-java-selenium-testng/pom.xml
+
       - name: Start Restful-Booker-Platform via Docker (dev)
         if: inputs.env == 'dev'
         working-directory: restful-booker-platform
         run: |
-          docker compose up -d
+          mvn package -B -DskipTests
+          docker compose up -d --build
           for i in $(seq 1 60); do
             if curl -fsS http://localhost >/dev/null 2>&1; then
               echo "Restful-Booker-Platform is ready on http://localhost"
@@ -115,14 +125,6 @@ jobs:
           done
           docker compose logs --tail=50
           exit 1
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'maven'
-          cache-dependency-path: restful-booker-ui-tests/01-java-selenium-testng/pom.xml
 
       - name: Run slow branding cache suite (${{ inputs.browser || 'chrome' }})
         working-directory: restful-booker-ui-tests/01-java-selenium-testng
