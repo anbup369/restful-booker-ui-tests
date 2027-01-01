@@ -26,6 +26,9 @@ on:
         default: true
         type: boolean
 
+permissions:
+  contents: write
+
 jobs:
   ui-tests:
     runs-on: ubuntu-latest
@@ -84,6 +87,39 @@ jobs:
       - name: Run fast UI suite (${{ inputs.browser || 'chrome' }})
         working-directory: restful-booker-ui-tests/01-java-selenium-testng
         run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ inputs.browser || 'chrome' }} -DsuiteXmlFile=src/test/resources/testng-parallel.xml
+
+      - name: Publish fast suite Job Summary
+        if: always()
+        working-directory: restful-booker-ui-tests/01-java-selenium-testng
+        run: |
+          python3 - << 'EOF'
+          import glob, os, xml.etree.ElementTree as ET
+          total = failures = errors = skipped = 0
+          failed_cases = []
+          for path in sorted(glob.glob("target/surefire-reports/TEST-*.xml")):
+              root = ET.parse(path).getroot()
+              total += int(root.attrib.get("tests", 0))
+              failures += int(root.attrib.get("failures", 0))
+              errors += int(root.attrib.get("errors", 0))
+              skipped += int(root.attrib.get("skipped", 0))
+              for tc in root.findall("testcase"):
+                  issue = tc.find("failure") or tc.find("error")
+                  if issue is not None:
+                      msg = (issue.attrib.get("message") or "").replace("\n", " ")[:140]
+                      failed_cases.append(f"`{tc.attrib.get('classname','')}.{tc.attrib.get('name','')}` — {msg}")
+          passed = total - failures - errors - skipped
+          lines = [
+              f"### Fast UI Suite (${{ inputs.env || 'qa' }} / ${{ inputs.browser || 'chrome' }})",
+              "",
+              "| Total | Passed | Failed | Errors | Skipped |",
+              "|---:|---:|---:|---:|---:|",
+              f"| {total} | {passed} | {failures} | {errors} | {skipped} |",
+          ]
+          if failed_cases:
+              lines += ["", "**Failures:**"] + [f"- {c}" for c in failed_cases]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n\n")
+          EOF
 
       - name: Upload Allure results & logs (${{ inputs.browser || 'chrome' }})
         if: always()
@@ -156,6 +192,39 @@ jobs:
         working-directory: restful-booker-ui-tests/01-java-selenium-testng
         run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ inputs.browser || 'chrome' }} -DsuiteXmlFile=src/test/resources/testng-slow.xml
 
+      - name: Publish slow suite Job Summary
+        if: always()
+        working-directory: restful-booker-ui-tests/01-java-selenium-testng
+        run: |
+          python3 - << 'EOF'
+          import glob, os, xml.etree.ElementTree as ET
+          total = failures = errors = skipped = 0
+          failed_cases = []
+          for path in sorted(glob.glob("target/surefire-reports/TEST-*.xml")):
+              root = ET.parse(path).getroot()
+              total += int(root.attrib.get("tests", 0))
+              failures += int(root.attrib.get("failures", 0))
+              errors += int(root.attrib.get("errors", 0))
+              skipped += int(root.attrib.get("skipped", 0))
+              for tc in root.findall("testcase"):
+                  issue = tc.find("failure") or tc.find("error")
+                  if issue is not None:
+                      msg = (issue.attrib.get("message") or "").replace("\n", " ")[:140]
+                      failed_cases.append(f"`{tc.attrib.get('classname','')}.{tc.attrib.get('name','')}` — {msg}")
+          passed = total - failures - errors - skipped
+          lines = [
+              f"### Slow Cache Suite (${{ inputs.env || 'qa' }} / ${{ inputs.browser || 'chrome' }})",
+              "",
+              "| Total | Passed | Failed | Errors | Skipped |",
+              "|---:|---:|---:|---:|---:|",
+              f"| {total} | {passed} | {failures} | {errors} | {skipped} |",
+          ]
+          if failed_cases:
+              lines += ["", "**Failures:**"] + [f"- {c}" for c in failed_cases]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n\n")
+          EOF
+
       - name: Upload slow suite Allure results
         if: always()
         uses: actions/upload-artifact@v4
@@ -165,3 +234,53 @@ jobs:
             restful-booker-ui-tests/01-java-selenium-testng/target/allure-results
             restful-booker-ui-tests/01-java-selenium-testng/target/logs
           if-no-files-found: ignore
+
+  publish-allure-report:
+    needs: [ui-tests, slow-cache-check]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download Allure results artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded-artifacts
+
+      - name: Merge Allure results
+        run: |
+          mkdir -p combined-allure-results
+          find downloaded-artifacts -type d -name "allure-results" -exec cp -r {}/. combined-allure-results/ \; || true
+
+      - name: Checkout gh-pages history (if exists)
+        uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: gh-pages
+          path: gh-pages-branch
+
+      - name: Prepare existing Allure history
+        run: |
+          mkdir -p allure-history
+          if [ -d "gh-pages-branch/java-selenium" ]; then
+            cp -r gh-pages-branch/java-selenium/. allure-history/
+          fi
+
+      - name: Generate Allure report
+        uses: simple-elf/allure-report-action@v1.7
+        with:
+          allure_results: combined-allure-results
+          allure_history: allure-history
+          keep_reports: 20
+
+      - name: Deploy Allure report to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./allure-history
+          destination_dir: java-selenium
+
+      - name: Link Allure report in Job Summary
+        run: |
+          echo "### Interactive Allure Report" >> "$GITHUB_STEP_SUMMARY"
+          echo "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/java-selenium/" >> "$GITHUB_STEP_SUMMARY"
