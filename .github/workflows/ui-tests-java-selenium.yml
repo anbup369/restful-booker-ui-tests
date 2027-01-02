@@ -93,6 +93,7 @@ jobs:
           cache-dependency-path: restful-booker-ui-tests/01-java-selenium-testng/pom.xml
 
       - name: Run fast UI suite (${{ inputs.browser || 'chrome' }})
+        shell: bash
         working-directory: restful-booker-ui-tests/01-java-selenium-testng
         run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ inputs.browser || 'chrome' }} -DsuiteXmlFile=src/test/resources/testng-parallel.xml
 
@@ -199,6 +200,7 @@ jobs:
           cache-dependency-path: restful-booker-ui-tests/01-java-selenium-testng/pom.xml
 
       - name: Run slow branding cache suite (${{ inputs.browser || 'chrome' }})
+        shell: bash
         working-directory: restful-booker-ui-tests/01-java-selenium-testng
         run: mvn test -B -Denv=${{ github.event.inputs.env || 'qa' }} -Dbrowser=${{ inputs.browser || 'chrome' }} -DsuiteXmlFile=src/test/resources/testng-slow.xml
 
