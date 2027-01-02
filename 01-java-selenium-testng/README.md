@@ -10,6 +10,7 @@ UI test automation suite for [Restful-Booker-Platform](https://automationintesti
 - **Shared Project Docs:** [Manual Test Cases](../docs/Manual_Test_Cases.md) · [Test Strategy](../docs/TEST_STRATEGY.md)
 - **CI Workflow:** [ui-tests-java-selenium.yml](../.github/workflows/ui-tests-java-selenium.yml) (manual `workflow_dispatch` with selectable `env`, `browser` (`chrome`/`edge`/`firefox`), `os` (`ubuntu-latest`/`windows-latest` for `qa`), `run_slow` toggle, automatic Linux Docker startup for `dev`, GitHub Actions Job Summary, and Allure HTML report published to GitHub Pages)
   - *Why `ubuntu-latest` is default & required for `dev`:* GitHub-hosted `windows-latest` runners do not support Linux Docker containers, so `dev` (`docker compose up -d`) always runs on `ubuntu-latest` (1× runner minutes, native bash/Docker). Select `windows-latest` when you want to verify `qa` browser behavior on Windows in CI.
+  - *Allure GitHub Pages setup (one-time):* In GitHub **Settings → Pages → Build and deployment**, set **Source** to `Deploy from a branch` and **Branch** to `gh-pages` / `(root)` so the hosted Allure URL (`https://<owner>.github.io/<repo>/java-selenium/`) serves the generated report.
 
 ## Environments
 Configured in `src/test/resources/config.properties`:
