@@ -1,0 +1,1 @@
+{"total":2,"items":[{"uid":"7791badb3e40cd744cfa8582d3c59d48","name":"Restful Booker Selenium Parallel TestNG Suite","statistic":{"failed":4,"broken":4,"skipped":0,"passed":40,"unknown":0,"total":48}},{"uid":"ab52984bde01ec2c0a21351b4bacab5c","name":"Restful Booker Slow Tests Suite","statistic":{"failed":0,"broken":0,"skipped":0,"passed":1,"unknown":0,"total":1}}]}
