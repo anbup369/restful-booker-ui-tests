@@ -276,11 +276,22 @@ jobs:
           ref: gh-pages
           path: gh-pages-branch
 
-      - name: Copy previous Allure history
+      - name: Copy previous Allure history and write executor metadata
         run: |
           if [ -d "gh-pages-branch/java-selenium/history" ]; then
             cp -r gh-pages-branch/java-selenium/history combined-allure-results/history
           fi
+          cat << EOF > combined-allure-results/executor.json
+          {
+            "name": "GitHub Actions",
+            "type": "github",
+            "buildOrder": ${{ github.run_number }},
+            "buildName": "Run #${{ github.run_number }} (${{ inputs.env || 'qa' }} / ${{ inputs.browser || 'chrome' }})",
+            "buildUrl": "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "reportName": "Allure Report #${{ github.run_number }}",
+            "reportUrl": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/java-selenium/runs/${{ github.run_number }}/"
+          }
+          EOF
 
       - name: Install Allure CLI and generate report
         run: |
@@ -288,15 +299,31 @@ jobs:
           tar -xzf allure.tgz
           ./allure-2.32.0/bin/allure generate combined-allure-results -o allure-report-out --clean
 
+      - name: Assemble latest + per-run Allure site (keep last 10 runs)
+        run: |
+          mkdir -p allure-site/runs/${{ github.run_number }}
+          if [ -d "gh-pages-branch/java-selenium/runs" ]; then
+            cp -r gh-pages-branch/java-selenium/runs/. allure-site/runs/
+          fi
+          cp -r allure-report-out/. allure-site/
+          cp -r allure-report-out/. allure-site/runs/${{ github.run_number }}/
+          for old_run in $(ls -1 allure-site/runs | sort -rn | tail -n +11); do
+            rm -rf "allure-site/runs/$old_run"
+          done
+
       - name: Deploy Allure report to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: ./allure-report-out
+          publish_dir: ./allure-site
           destination_dir: java-selenium
 
       - name: Link Allure report in Job Summary
         run: |
-          echo "### Interactive Allure Report" >> "$GITHUB_STEP_SUMMARY"
-          echo "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/java-selenium/" >> "$GITHUB_STEP_SUMMARY"
+          BASE_URL="https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/java-selenium"
+          {
+            echo "### Interactive Allure Report"
+            echo "- **This Run (#${{ github.run_number }}):** ${BASE_URL}/runs/${{ github.run_number }}/"
+            echo "- **Latest Run:** ${BASE_URL}/"
+          } >> "$GITHUB_STEP_SUMMARY"
