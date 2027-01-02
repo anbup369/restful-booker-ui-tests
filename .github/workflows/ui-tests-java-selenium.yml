@@ -20,6 +20,14 @@ on:
           - chrome
           - edge
           - firefox
+      os:
+        description: 'Runner OS for qa (dev always uses ubuntu-latest for Docker)'
+        required: true
+        default: 'ubuntu-latest'
+        type: choice
+        options:
+          - ubuntu-latest
+          - windows-latest
       run_slow:
         description: 'Run slow branding cache suite (testng-slow.xml)'
         required: false
@@ -31,7 +39,7 @@ permissions:
 
 jobs:
   ui-tests:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.env == 'dev' && 'ubuntu-latest' || inputs.os || 'ubuntu-latest' }}
 
     steps:
       - name: Checkout repository
@@ -90,9 +98,11 @@ jobs:
 
       - name: Publish fast suite Job Summary
         if: always()
+        shell: bash
         working-directory: restful-booker-ui-tests/01-java-selenium-testng
         run: |
-          python3 - << 'EOF'
+          PYTHON_BIN=$(command -v python3 || command -v python)
+          "$PYTHON_BIN" - << 'EOF'
           import glob, os, xml.etree.ElementTree as ET
           total = failures = errors = skipped = 0
           failed_cases = []
@@ -109,7 +119,7 @@ jobs:
                       failed_cases.append(f"`{tc.attrib.get('classname','')}.{tc.attrib.get('name','')}` — {msg}")
           passed = total - failures - errors - skipped
           lines = [
-              f"### Fast UI Suite (${{ inputs.env || 'qa' }} / ${{ inputs.browser || 'chrome' }})",
+              f"### Fast UI Suite (${{ inputs.env || 'qa' }} / ${{ inputs.browser || 'chrome' }} / ${{ runner.os }})",
               "",
               "| Total | Passed | Failed | Errors | Skipped |",
               "|---:|---:|---:|---:|---:|",
@@ -135,7 +145,7 @@ jobs:
   slow-cache-check:
     needs: ui-tests
     if: always() && inputs.run_slow
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.env == 'dev' && 'ubuntu-latest' || inputs.os || 'ubuntu-latest' }}
 
     steps:
       - name: Checkout repository
@@ -194,9 +204,11 @@ jobs:
 
       - name: Publish slow suite Job Summary
         if: always()
+        shell: bash
         working-directory: restful-booker-ui-tests/01-java-selenium-testng
         run: |
-          python3 - << 'EOF'
+          PYTHON_BIN=$(command -v python3 || command -v python)
+          "$PYTHON_BIN" - << 'EOF'
           import glob, os, xml.etree.ElementTree as ET
           total = failures = errors = skipped = 0
           failed_cases = []
@@ -213,7 +225,7 @@ jobs:
                       failed_cases.append(f"`{tc.attrib.get('classname','')}.{tc.attrib.get('name','')}` — {msg}")
           passed = total - failures - errors - skipped
           lines = [
-              f"### Slow Cache Suite (${{ inputs.env || 'qa' }} / ${{ inputs.browser || 'chrome' }})",
+              f"### Slow Cache Suite (${{ inputs.env || 'qa' }} / ${{ inputs.browser || 'chrome' }} / ${{ runner.os }})",
               "",
               "| Total | Passed | Failed | Errors | Skipped |",
               "|---:|---:|---:|---:|---:|",
@@ -251,6 +263,12 @@ jobs:
           mkdir -p combined-allure-results
           find downloaded-artifacts -type d -name "allure-results" -exec cp -r {}/. combined-allure-results/ \; || true
 
+      - name: Set up JDK 21 for Allure CLI
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
       - name: Checkout gh-pages history (if exists)
         uses: actions/checkout@v4
         continue-on-error: true
@@ -258,26 +276,24 @@ jobs:
           ref: gh-pages
           path: gh-pages-branch
 
-      - name: Prepare existing Allure history
+      - name: Copy previous Allure history
         run: |
-          mkdir -p allure-history
-          if [ -d "gh-pages-branch/java-selenium" ]; then
-            cp -r gh-pages-branch/java-selenium/. allure-history/
+          if [ -d "gh-pages-branch/java-selenium/history" ]; then
+            cp -r gh-pages-branch/java-selenium/history combined-allure-results/history
           fi
 
-      - name: Generate Allure report
-        uses: simple-elf/allure-report-action@v1.7
-        with:
-          allure_results: combined-allure-results
-          allure_history: allure-history
-          keep_reports: 20
+      - name: Install Allure CLI and generate report
+        run: |
+          curl -fsSL https://github.com/allure-framework/allure2/releases/download/2.32.0/allure-2.32.0.tgz -o allure.tgz
+          tar -xzf allure.tgz
+          ./allure-2.32.0/bin/allure generate combined-allure-results -o allure-report-out --clean
 
       - name: Deploy Allure report to GitHub Pages
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_branch: gh-pages
-          publish_dir: ./allure-history
+          publish_dir: ./allure-report-out
           destination_dir: java-selenium
 
       - name: Link Allure report in Job Summary

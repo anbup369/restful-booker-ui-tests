@@ -8,7 +8,8 @@ UI test automation suite for [Restful-Booker-Platform](https://automationintesti
   - [Automated Tests Mapping](docs/AUTOMATED_TESTS.md) — 1:1 mapping of Test Case IDs to `@Test` methods and suite XMLs
   - [Pending Improvements](docs/PENDING_IMPROVEMENTS.md) — completed hardening items and optional next additions
 - **Shared Project Docs:** [Manual Test Cases](../docs/Manual_Test_Cases.md) · [Test Strategy](../docs/TEST_STRATEGY.md)
-- **CI Workflow:** [ui-tests-java-selenium.yml](../.github/workflows/ui-tests-java-selenium.yml) (manual `workflow_dispatch` with selectable `env`, `browser` (`chrome`/`edge`/`firefox`), `run_slow` toggle, automatic Docker startup for `dev`, GitHub Actions Job Summary, and Allure HTML report published to GitHub Pages)
+- **CI Workflow:** [ui-tests-java-selenium.yml](../.github/workflows/ui-tests-java-selenium.yml) (manual `workflow_dispatch` with selectable `env`, `browser` (`chrome`/`edge`/`firefox`), `os` (`ubuntu-latest`/`windows-latest` for `qa`), `run_slow` toggle, automatic Linux Docker startup for `dev`, GitHub Actions Job Summary, and Allure HTML report published to GitHub Pages)
+  - *Why `ubuntu-latest` is default & required for `dev`:* GitHub-hosted `windows-latest` runners do not support Linux Docker containers, so `dev` (`docker compose up -d`) always runs on `ubuntu-latest` (1× runner minutes, native bash/Docker). Select `windows-latest` when you want to verify `qa` browser behavior on Windows in CI.
 
 ## Environments
 Configured in `src/test/resources/config.properties`:
